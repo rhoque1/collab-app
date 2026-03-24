@@ -1,26 +1,31 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import ProjectCard from "@/components/ProjectCard";
+import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "@/components/Navbar";
-import ProjectStack from "@/components/ProjectStack";
 import NeuralBackground from "@/components/ui/flow-field-background";
 import { Typewriter } from "@/components/ui/typewriter";
+import { PortfolioGallery } from "@/components/portfolio-gallery";
+import InteractiveProductCard from "@/components/ui/interactive-product-card";
 
-const MOCK_PROJECTS = [
+// ─── Data ─────────────────────────────────────────────────────────────────────
+
+const PROJECTS = [
   {
     title: "EcoTrack Mobile App",
-    description: "Building a React Native app to help students track and reduce their carbon footprint on campus.",
+    description: "React Native app to help students track and reduce their carbon footprint on campus.",
     tags: ["React Native", "Firebase"],
     category: "Mobile",
     difficulty: "Intermediate",
+    imageUrl: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&h=600&fit=crop&q=80",
   },
   {
     title: "OpenSource Study Buddy",
-    description: "A collaborative platform for peer-to-peer tutoring. We need a backend developer for the matching algorithm.",
+    description: "Collaborative platform for peer-to-peer tutoring with an AI matching algorithm.",
     tags: ["Next.js", "PostgreSQL"],
     category: "Web",
     difficulty: "Advanced",
+    imageUrl: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&h=600&fit=crop&q=80",
   },
   {
     title: "AI Resume Tailor",
@@ -28,40 +33,77 @@ const MOCK_PROJECTS = [
     tags: ["Python", "OpenAI"],
     category: "AI/ML",
     difficulty: "Intermediate",
+    imageUrl: "https://images.unsplash.com/photo-1553028826-f4804a6dba3b?w=800&h=600&fit=crop&q=80",
   },
   {
     title: "Campus Event Map",
-    description: "A simple interactive map for localized campus events. Great for first-time contributors.",
+    description: "Interactive map for localized campus events. Great for first-time contributors.",
     tags: ["HTML", "Leaflet.js"],
     category: "Web",
     difficulty: "Beginner",
+    imageUrl: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&h=600&fit=crop&q=80",
+  },
+  {
+    title: "ML Notes Summarizer",
+    description: "Browser extension that uses an on-device model to summarize lecture notes in real time.",
+    tags: ["TensorFlow.js", "TypeScript"],
+    category: "AI/ML",
+    difficulty: "Advanced",
+    imageUrl: "https://images.unsplash.com/photo-1626785774573-4b799315345d?w=800&h=600&fit=crop&q=80",
+  },
+  {
+    title: "Dorm Marketplace",
+    description: "Peer-to-peer app for students to buy and sell textbooks and furniture within their campus.",
+    tags: ["Expo", "Supabase"],
+    category: "Mobile",
+    difficulty: "Beginner",
+    imageUrl: "https://images.unsplash.com/photo-1611224923853-80b023f02d71?w=800&h=600&fit=crop&q=80",
   },
 ];
 
-function FadeIn({
-  children,
-  delay = 0,
-  className = "",
-}: {
+const DIFFICULTY_PRICE: Record<string, number> = {
+  Beginner: 29.99,
+  Intermediate: 59.99,
+  Advanced: 99.99,
+};
+
+const DIFFICULTY_COLORS: Record<string, string> = {
+  Beginner: "#22c55e",
+  Intermediate: "#f59e0b",
+  Advanced: "#ef4444",
+};
+
+function projectToProduct(p: typeof PROJECTS[0]) {
+  return {
+    imageUrl: p.imageUrl,
+    altText: p.title,
+    title: p.title,
+    category: `${p.category} · ${p.tags.join(", ")}`,
+    rating: p.difficulty === "Beginner" ? 3 : p.difficulty === "Intermediate" ? 4 : 5,
+    reviewCount: 20 + p.title.length * 3,
+    price: DIFFICULTY_PRICE[p.difficulty] ?? 49.99,
+  };
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function FadeIn({ children, delay = 0, className = "" }: {
   children: React.ReactNode;
   delay?: number;
   className?: string;
 }) {
   const [visible, setVisible] = useState(false);
-
   useEffect(() => {
     const t = setTimeout(() => setVisible(true), delay);
     return () => clearTimeout(t);
   }, [delay]);
-
   return (
     <div
       className={className}
       style={{
         opacity: visible ? 1 : 0,
         transform: visible ? "translateY(0px)" : "translateY(12px)",
-        transition:
-          "opacity 0.9s cubic-bezier(0.16,1,0.3,1), transform 0.9s cubic-bezier(0.16,1,0.3,1)",
+        transition: "opacity 0.9s cubic-bezier(0.16,1,0.3,1), transform 0.9s cubic-bezier(0.16,1,0.3,1)",
       }}
     >
       {children}
@@ -80,37 +122,43 @@ function useLiveCount(base: number) {
   return Math.max(base - 10, count);
 }
 
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
 export default function Home() {
-  const [activeCategory, setActiveCategory] = useState("All");
-  const [activeDifficulty, setActiveDifficulty] = useState("All");
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [bgReady, setBgReady] = useState(false);
   const [activeHeading, setActiveHeading] = useState<1 | 2>(1);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveHeading((h) => (h === 1 ? 2 : 1));
-    }, 3000);
-    return () => clearInterval(interval);
-  }, []);
   const liveCount = useLiveCount(142);
-
-  const categories = ["All", "Web", "Mobile", "AI/ML"];
-  const difficulties = ["All", "Beginner", "Intermediate", "Advanced"];
 
   useEffect(() => {
     const t = setTimeout(() => setBgReady(true), 100);
     return () => clearTimeout(t);
   }, []);
 
-  const filteredProjects = MOCK_PROJECTS.filter((project) => {
-    const categoryMatch = activeCategory === "All" || project.category === activeCategory;
-    const difficultyMatch = activeDifficulty === "All" || project.difficulty === activeDifficulty;
-    return categoryMatch && difficultyMatch;
-  });
+  useEffect(() => {
+    const interval = setInterval(() => setActiveHeading((h) => (h === 1 ? 2 : 1)), 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") setSelectedIndex(null); };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
+  const galleryImages = [
+    { src: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&h=600&fit=crop&q=80", alt: "EcoTrack Mobile App" },
+    { src: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&h=600&fit=crop&q=80", alt: "OpenSource Study Buddy" },
+    { src: "https://images.unsplash.com/photo-1553028826-f4804a6dba3b?w=800&h=600&fit=crop&q=80", alt: "AI Resume Tailor" },
+    { src: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&h=600&fit=crop&q=80", alt: "Campus Event Map" },
+    { src: "https://images.unsplash.com/photo-1626785774573-4b799315345d?w=800&h=600&fit=crop&q=80", alt: "ML Notes Summarizer" },
+    { src: "https://images.unsplash.com/photo-1611224923853-80b023f02d71?w=800&h=600&fit=crop&q=80", alt: "Dorm Marketplace" },
+  ];
+
+  const selectedProject = selectedIndex !== null ? PROJECTS[selectedIndex] : null;
 
   return (
     <main className="min-h-screen bg-white text-slate-900 selection:bg-red-100">
-
       <style>{`
         @keyframes gradientFlow {
           0%   { background-position: 0% 50%; }
@@ -126,43 +174,27 @@ export default function Home() {
           animation: gradientFlow 3s ease infinite;
           transition: filter 1.2s cubic-bezier(0.4,0,0.2,1), opacity 1.2s cubic-bezier(0.4,0,0.2,1);
         }
-        .heading-gradient.dimmed {
-          filter: grayscale(1) brightness(0.15);
+        .heading-gradient.dimmed { filter: grayscale(1) brightness(0.15); }
+        .heading-gradient.vivid  { filter: grayscale(0) brightness(1); }
+        @keyframes marquee {
+          from { transform: translateX(0); }
+          to   { transform: translateX(calc(-100% - var(--gap))); }
         }
-        .heading-gradient.vivid {
-          filter: grayscale(0) brightness(1);
-        }
+        .animate-marquee { animation: marquee var(--duration) linear infinite; }
       `}</style>
 
       <Navbar />
 
-      {/* HERO SECTION */}
+      {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <section className="h-screen w-full flex flex-col items-center justify-center text-center px-4 relative overflow-hidden bg-white">
-
-        {/* FLOW FIELD BACKGROUND */}
         <div
           className="absolute inset-0 z-0"
-          style={{
-            opacity: bgReady ? 1 : 0,
-            transition: "opacity 1.5s ease",
-          }}
+          style={{ opacity: bgReady ? 1 : 0, transition: "opacity 1.5s ease" }}
         >
-          <NeuralBackground
-            color="#B9314F"
-            trailOpacity={0.035}
-            particleCount={400}
-            speed={0.8}
-            scale={1}
-          />
+          <NeuralBackground color="#B9314F" trailOpacity={0.035} particleCount={400} speed={0.8} scale={1} />
         </div>
-
-        {/* SUBTLE TOP VIGNETTE */}
         <div className="absolute inset-0 bg-gradient-to-b from-white/60 via-transparent to-white/80 pointer-events-none z-[1]" />
-
-        {/* HERO CONTENT */}
         <div className="relative z-10 w-full flex flex-col items-center gap-5">
-
-          {/* LIVE BUILDERS PILL */}
           <FadeIn delay={150}>
             <div className="flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 bg-white/90 backdrop-blur-sm">
               <span className="relative flex h-2 w-2">
@@ -174,32 +206,21 @@ export default function Home() {
               </span>
             </div>
           </FadeIn>
-
-          {/* HEADINGS — alternating gradient */}
           <FadeIn delay={300}>
             <h1 className={`heading-gradient text-[6rem] md:text-[8rem] font-black tracking-[-0.04em] leading-[0.88] ${activeHeading === 1 ? "vivid" : "dimmed"}`}>
               Join a team,
             </h1>
           </FadeIn>
-
           <FadeIn delay={450}>
             <h1 className={`heading-gradient text-[6rem] md:text-[8rem] font-black tracking-[-0.04em] leading-[0.88] ${activeHeading === 2 ? "vivid" : "dimmed"}`}>
               Build a team.
             </h1>
           </FadeIn>
-
-          {/* SUBHEADING — TYPEWRITER */}
           <FadeIn delay={650}>
             <div className="text-lg md:text-xl text-slate-500 font-normal max-w-lg mx-auto leading-relaxed mt-4">
               <span>Build something </span>
               <Typewriter
-                text={[
-                  "meaningful.",
-                  "with a team.",
-                  "in 24 hours.",
-                  "that matters.",
-                  "you're proud of.",
-                ]}
+                text={["meaningful.", "with a team.", "in 24 hours.", "that matters.", "you're proud of."]}
                 speed={70}
                 className="text-[#B9314F] font-semibold"
                 waitTime={1800}
@@ -208,132 +229,108 @@ export default function Home() {
               />
             </div>
           </FadeIn>
-
-
         </div>
-
-        {/* SCROLL INDICATOR */}
         <a
           href="#explore"
           className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce cursor-pointer group z-20"
         >
-          <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-900 group-hover:text-slate-600 transition-colors">
-            Scroll
-          </span>
-          <svg
-            className="w-4 h-4 text-slate-900 group-hover:text-slate-600 transition-colors"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
+          <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-900 group-hover:text-slate-600 transition-colors">Scroll</span>
+          <svg className="w-4 h-4 text-slate-900 group-hover:text-slate-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
           </svg>
         </a>
-
-        {/* BOTTOM FADE */}
         <div className="absolute bottom-0 left-0 w-full h-32 bg-gradient-to-t from-white to-transparent z-20 pointer-events-none" />
       </section>
 
-      {/* BELOW THE FOLD */}
-      <div className="bg-white">
-        <div className="max-w-7xl mx-auto space-y-10 px-4 pb-24">
+      {/* ── PROJECTS SECTION ─────────────────────────────────────────────── */}
+      <div id="explore" className="bg-white pb-32 relative">
 
-          {/* BROWSE LIBRARY */}
-          <section
-            id="explore"
-            className="relative bg-slate-50 border border-slate-100 rounded-[40px] p-12 overflow-hidden min-h-[500px] flex flex-col items-center justify-center group transition-all duration-500 hover:border-slate-200"
-          >
-            <div className="text-center z-10 mb-12">
-              <h2 className="text-4xl font-black text-slate-900 mb-2 tracking-tight">
-                Browse library
-              </h2>
-              <p className="text-slate-500 text-sm mb-6">Explore what teams are building right now.</p>
-              <button className="mx-auto px-8 py-3 bg-slate-900 text-white rounded-full font-semibold text-sm flex items-center gap-2 hover:bg-[#B9314F] transition-all shadow-sm">
-                View Gallery
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                </svg>
-              </button>
-            </div>
-            <div className="w-full transform group-hover:scale-[1.02] transition-transform duration-500">
-              <ProjectStack />
-            </div>
-          </section>
+        {/* Gallery — ALWAYS rendered, never swapped out */}
+        <PortfolioGallery
+          title="Explore Projects"
+          archiveButton={{ text: "View all projects", href: "/projects" }}
+          images={galleryImages}
+          maxHeight={130}
+          className="!py-12 !px-0 !min-h-0"
+          onImageClick={(index) => setSelectedIndex(index)}
+        />
+        <p className="text-center text-[11px] font-semibold uppercase tracking-widest text-slate-400 pb-8 -mt-4">
+          Click any project to explore it
+        </p>
 
-          {/* FILTERS AND PROJECTS */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <aside className="lg:col-span-3 bg-white rounded-[28px] border border-slate-100 p-6 h-fit sticky top-28 shadow-sm">
-              <h2 className="text-sm font-black mb-5 flex items-center gap-2 text-slate-900 uppercase tracking-wider">
-                <span className="w-1.5 h-4 bg-[#B9314F] rounded-full" />
-                Filters
-              </h2>
-              <div className="space-y-6">
-                <div className="space-y-2">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                    Category
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {categories.map((cat) => (
-                      <button
-                        key={cat}
-                        onClick={() => setActiveCategory(cat)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                          activeCategory === cat
-                            ? "bg-slate-900 text-white"
-                            : "bg-slate-50 text-slate-500 border border-slate-100 hover:bg-slate-100"
-                        }`}
+        {/* ── OVERLAY — floats on top of the fan, gallery visible behind ── */}
+        <AnimatePresence>
+          {selectedProject && (
+            <>
+              {/* Frosted backdrop */}
+              <motion.div
+                key="backdrop"
+                className="fixed inset-0 z-40 bg-white/75 backdrop-blur-md cursor-pointer"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                onClick={() => setSelectedIndex(null)}
+              />
+
+              {/* Card centered on screen */}
+              <motion.div
+                key="overlay"
+                className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none"
+                initial={{ opacity: 0, scale: 0.88, y: 32 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.88, y: 32 }}
+                transition={{ type: "spring", stiffness: 300, damping: 28 }}
+              >
+                <div className="pointer-events-auto flex flex-col items-center gap-5 px-6">
+
+                  {/* Project info */}
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-2 mb-2">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                        {selectedProject.category}
+                      </span>
+                      <span className="w-1 h-1 rounded-full bg-slate-300" />
+                      <span
+                        className="text-[10px] font-black uppercase tracking-widest"
+                        style={{ color: DIFFICULTY_COLORS[selectedProject.difficulty] }}
                       >
-                        {cat}
-                      </button>
-                    ))}
+                        {selectedProject.difficulty}
+                      </span>
+                    </div>
+                    <h2 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight mb-2">
+                      {selectedProject.title}
+                    </h2>
+                    <p className="text-slate-500 text-sm max-w-sm mx-auto leading-relaxed">
+                      {selectedProject.description}
+                    </p>
+                    <div className="flex flex-wrap gap-2 justify-center mt-3">
+                      {selectedProject.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold border border-slate-200"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-                <div className="space-y-2">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                    Difficulty
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {difficulties.map((diff) => (
-                      <button
-                        key={diff}
-                        onClick={() => setActiveDifficulty(diff)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                          activeDifficulty === diff
-                            ? "bg-slate-900 text-white"
-                            : "bg-slate-50 text-slate-500 border border-slate-100 hover:bg-slate-100"
-                        }`}
-                      >
-                        {diff}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </aside>
 
-            <section className="lg:col-span-9 bg-white rounded-[28px] border border-slate-100 p-8 shadow-sm">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                  Trending Projects
-                </h2>
-                <span className="px-3 py-1 bg-slate-100 rounded-full text-[10px] font-black text-slate-400 uppercase tracking-wide">
-                  {filteredProjects.length} found
-                </span>
-              </div>
-              {filteredProjects.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {filteredProjects.map((project, index) => (
-                    <ProjectCard key={index} {...project} />
-                  ))}
+                  {/* 3D card in its own isolated stacking context */}
+                  {/* 3D card in its own isolated stacking context */}
+                    <div style={{ perspective: "1200px" }} className="w-[320px]">
+                      <InteractiveProductCard product={projectToProduct(selectedProject)} />
+                    </div>
+
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                    Hover to interact · Click outside or press Esc to close
+                  </p>
                 </div>
-              ) : (
-                <div className="text-center py-20 border-2 border-dashed border-slate-100 rounded-[20px]">
-                  <p className="text-slate-400 font-semibold text-sm">No matches found.</p>
-                </div>
-              )}
-            </section>
-          </div>
-        </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
       </div>
     </main>
   );
