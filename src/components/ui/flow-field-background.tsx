@@ -51,97 +51,89 @@ export default function NeuralBackground({
 
     // --- PARTICLE CLASS ---
     class Particle {
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      age: number;
-      life: number;
+  x: number; y: number;
+  prevX: number; prevY: number;  // ← add these
+  vx: number; vy: number;
+  age: number; life: number;
 
-      constructor() {
-        this.x = Math.random() * width;
-        this.y = Math.random() * height;
-        this.vx = 0;
-        this.vy = 0;
-        this.age = 0;
-        // Random lifespan to create natural recycling
-        this.life = Math.random() * 200 + 100; 
-      }
+  constructor() {
+    this.x = Math.random() * width;
+    this.y = Math.random() * height;
+    this.prevX = this.x;           // ← init
+    this.prevY = this.y;           // ← init
+    this.vx = 0; this.vy = 0;
+    this.age = 0;
+    this.life = Math.random() * 200 + 100;
+  }
 
-      update() {
-        // 1. Flow Field Math (Simplex-ish noise)
-        // We calculate an angle based on position to create the "flow"
-        const angle = (Math.cos(this.x * 0.005) + Math.sin(this.y * 0.005)) * Math.PI;
-        
-        // 2. Add force from flow field
-        this.vx += Math.cos(angle) * 0.2 * speed;
-        this.vy += Math.sin(angle) * 0.2 * speed;
+  update() {
+    this.prevX = this.x;           // ← save before moving
+    this.prevY = this.y;
 
-        // 3. Mouse Repulsion/Attraction
-        const dx = mouse.x - this.x;
-        const dy = mouse.y - this.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        const interactionRadius = 150;
+    const angle = (Math.cos(this.x * 0.005) + Math.sin(this.y * 0.005)) * Math.PI;
+    this.vx += Math.cos(angle) * 0.2 * speed;
+    this.vy += Math.sin(angle) * 0.2 * speed;
 
-        if (distance < interactionRadius) {
-          const force = (interactionRadius - distance) / interactionRadius;
-          // Push away
-          this.vx -= dx * force * 0.05;
-          this.vy -= dy * force * 0.05;
-        }
-
-        // 4. Apply Velocity & Friction
-        this.x += this.vx;
-        this.y += this.vy;
-        this.vx *= 0.95; // Friction to stop infinite acceleration
-        this.vy *= 0.95;
-
-        // 5. Aging
-        this.age++;
-        if (this.age > this.life) {
-          this.reset();
-        }
-
-        // 6. Wrap around screen
-        if (this.x < 0) this.x = width;
-        if (this.x > width) this.x = 0;
-        if (this.y < 0) this.y = height;
-        if (this.y > height) this.y = 0;
-      }
-
-      reset() {
-        this.x = Math.random() * width;
-        this.y = Math.random() * height;
-        this.vx = 0;
-        this.vy = 0;
-        this.age = 0;
-        this.life = Math.random() * 200 + 100;
-      }
-
-      draw(context: CanvasRenderingContext2D) {
-        context.fillStyle = color;
-        // Fade in and out based on age
-        const alpha = 1 - Math.abs((this.age / this.life) - 0.5) * 2;
-        context.globalAlpha = alpha;
-        context.fillRect(this.x, this.y, 1.5, 1.5); // Tiny dots are faster than arcs
-      }
+    const dx = mouse.x - this.x;
+    const dy = mouse.y - this.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    const interactionRadius = 150;
+    if (distance < interactionRadius) {
+      const force = (interactionRadius - distance) / interactionRadius;
+      this.vx -= dx * force * 0.05;
+      this.vy -= dy * force * 0.05;
     }
 
-    // --- INITIALIZATION ---
-    const init = () => {
-      // Handle High-DPI screens (Retina)
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      ctx.scale(dpr, dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+    this.x += this.vx; this.y += this.vy;
+    this.vx *= 0.95; this.vy *= 0.95;
+    this.age++;
+    if (this.age > this.life) this.reset();
 
-      particles = [];
-      for (let i = 0; i < particleCount; i++) {
-        particles.push(new Particle());
-      }
-    };
+    // 6. Wrap around screen
+      if (this.x < 0) { this.x = width;  this.prevX = this.x; this.prevY = this.y; }
+      if (this.x > width) { this.x = 0;  this.prevX = this.x; this.prevY = this.y; }
+      if (this.y < 0) { this.y = height; this.prevX = this.x; this.prevY = this.y; }
+      if (this.y > height) { this.y = 0; this.prevX = this.x; this.prevY = this.y; }
+  }
+
+  reset() {
+    this.x = Math.random() * width;
+    this.y = Math.random() * height;
+    this.prevX = this.x;           // ← reset these too
+    this.prevY = this.y;
+    this.vx = 0; this.vy = 0;
+    this.age = 0;
+    this.life = Math.random() * 200 + 100;
+  }
+
+  draw(context: CanvasRenderingContext2D) {
+    const alpha = (1 - Math.abs((this.age / this.life) - 0.5) * 2) * 0.6;
+    context.globalAlpha = alpha;
+    context.strokeStyle = color;
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(this.prevX, this.prevY); // ← draw line from prev to current
+    context.lineTo(this.x, this.y);
+    context.stroke();
+  }
+}
+
+    // --- INITIALIZATION ---
+    // In init(), clear the canvas after scaling:
+      const init = () => {
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.scale(dpr, dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.clearRect(0, 0, width, height); // ← add this
+
+        particles = [];
+        for (let i = 0; i < particleCount; i++) {
+          particles.push(new Particle());
+        }
+      };
 
     // --- ANIMATION LOOP ---
     const animate = () => {

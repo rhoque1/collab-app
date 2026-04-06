@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion, useMotionValue, useTransform, useSpring } from 'framer-motion';
 import { ShoppingCart, Star } from 'lucide-react';
 
@@ -28,8 +28,21 @@ const StarRating = ({ rating, reviewCount }) => (
 const InteractiveProductCard = ({ product }) => {
     // --- 3D Tilt Effect Logic ---
     // Create motion values to track mouse position
-    const x = useMotionValue(0);
-    const y = useMotionValue(0);
+    const x = useMotionValue(0.3);
+    const y = useMotionValue(-0.2);
+
+    useEffect(() => {
+        let frame: number;
+        let t = 0;
+        const loop = () => {
+            t += 0.025;
+            x.set(Math.sin(t) * 0.4);
+            y.set(Math.cos(t * 0.7) * 0.3);
+            frame = requestAnimationFrame(loop);
+        };
+        frame = requestAnimationFrame(loop);
+        return () => cancelAnimationFrame(frame);
+    }, []);
 
     // Create spring animations for smooth transitions
     const mouseXSpring = useSpring(x, { stiffness: 300, damping: 30, bounce: 0.2 });
@@ -56,8 +69,8 @@ const InteractiveProductCard = ({ product }) => {
 
     // Reset mouse position when the mouse leaves the card
     const handleMouseLeave = () => {
-        x.set(0);
-        y.set(0);
+        x.set(0.3);
+        y.set(-0.2);
     };
 
     return (
@@ -65,16 +78,16 @@ const InteractiveProductCard = ({ product }) => {
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
             style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
-            className="group relative w-full max-w-xs h-[480px] rounded-xl bg-gradient-to-br from-gray-800 to-gray-900"
+            className="group relative w-full h-full rounded-xl bg-gradient-to-br from-[#0f0c29] via-[#302b63] to-[#24243e]"
         >
             <div 
                 style={{ transform: "translateZ(75px)", transformStyle: "preserve-3d" }}
-                className="absolute inset-5 flex flex-col justify-between p-6 rounded-lg bg-gray-950/80 backdrop-blur-md border border-slate-700"
+                className="absolute inset-2 flex flex-row gap-3 p-3 rounded-lg bg-white/5 backdrop-blur-md border border-white/20"
             >
                 {/* Product Image with 3D effect */}
                 <motion.div 
                     style={{ transform: "translateZ(50px)" }}
-                    className="relative h-48"
+                    className="relative w-2/5 flex-shrink-0 rounded-md overflow-hidden"
                 >
                     <img 
                         src={product.imageUrl} 
@@ -85,8 +98,8 @@ const InteractiveProductCard = ({ product }) => {
                 </motion.div>
 
                 {/* Product Info with 3D effect */}
-                <div style={{ transform: "translateZ(40px)" }}>
-                    <h2 className="text-2xl font-bold text-white">{product.title}</h2>
+                <div style={{ transform: "translateZ(40px)" }} className="flex flex-col justify-center gap-1 flex-1 min-w-0">
+                    <h2 className="text-base font-bold text-white">{product.title}</h2>
                     <p className="text-sm text-slate-400 mb-2">{product.category}</p>
                     <StarRating rating={product.rating} reviewCount={product.reviewCount} />
                 </div>
@@ -96,7 +109,7 @@ const InteractiveProductCard = ({ product }) => {
                     style={{ transform: "translateZ(30px)" }}
                     className="flex items-center justify-between"
                 >
-                    <p className="text-3xl font-bold text-white">${product.price.toFixed(2)}</p>
+                    <p className="text-xl font-bold text-white">${product.price.toFixed(2)}</p>
                     <motion.button 
                         aria-label="Add to cart"
                         initial={{ scale: 0, y: 10 }}
@@ -115,7 +128,7 @@ const InteractiveProductCard = ({ product }) => {
                 style={{
                     background: useTransform(
                         [mouseXSpring, mouseYSpring],
-                        ([px, py]) => `radial-gradient(400px circle at ${px * 175 + 175}px ${py * 225 + 225}px, rgba(139, 92, 246, 0.2), transparent 80%)`
+                        ([px, py]) => `radial-gradient(300px circle at ${(px as number) * 175 + 175}px ${(py as number) * 225 + 225}px, rgba(168, 85, 247, 0.35), rgba(99, 102, 241, 0.15) 40%, transparent 70%)`
                     ),
                 }}
             />

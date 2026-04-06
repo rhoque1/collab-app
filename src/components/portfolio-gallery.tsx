@@ -5,6 +5,7 @@ import Link from "next/link"
 import { motion } from "framer-motion"
 import { useState } from "react"
 import { cn } from "@/lib/utils"
+import { forwardRef } from "react"
 
 interface PortfolioGalleryProps {
   title?: string;
@@ -21,11 +22,12 @@ interface PortfolioGalleryProps {
   maxHeight?: number;
   spacing?: string;
   onImageClick?: (index: number) => void;
+  selectedIndex?: number | null;
   pauseOnHover?: boolean;
   marqueeRepeat?: number;
 }
 
-export function PortfolioGallery({
+export const PortfolioGallery = forwardRef<HTMLDivElement, PortfolioGalleryProps>(function PortfolioGallery({
   title = "Browse my library",
   archiveButton = {
     text: "View gallery",
@@ -36,9 +38,10 @@ export function PortfolioGallery({
   maxHeight = 120,
   spacing = "-space-x-56 md:-space-x-64",
   onImageClick,
+  selectedIndex = null,
   pauseOnHover = true,
   marqueeRepeat = 4
-}: PortfolioGalleryProps) {
+}: PortfolioGalleryProps, ref) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
 
   const defaultImages = [
@@ -53,12 +56,27 @@ export function PortfolioGallery({
   const images = customImages || defaultImages
 
   return (
-    <section
-      aria-label={title}
-      className={`relative py-20 px-4 ${className}`}
-      id="archives"
-    >
-      <div className="max-w-7xl mx-auto">
+    <>
+    <style>{`
+        @keyframes iridescent {
+          0%   { background-position: 0% 50%; }
+          50%  { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+        .iri-border {
+          background: linear-gradient(135deg, #00e5ff, #a855f7, #ec4899, #f97316, #facc15, #00e5ff);
+          background-size: 300% 300%;
+          animation: iridescent 4s ease infinite;
+          padding: 1.5px;
+        }
+      `}</style>
+      <section
+        
+  aria-label={title}
+  className={`relative py-20 px-4 overflow-visible ${className}`}
+  id="archives"
+>
+  <div ref={ref} className="max-w-7xl mx-auto overflow-visible">
         {/* Header */}
         <div className="relative z-10 text-center pt-16 pb-8 px-8">
           <h2 className="text-[3.5rem] md:text-[5.5rem] font-bold text-foreground mb-8 text-balance">{title}</h2>
@@ -72,44 +90,48 @@ export function PortfolioGallery({
         </div>
 
         {/* Desktop 3D fan */}
-        <div className="hidden md:block relative overflow-x-clip overflow-y-visible h-[500px] -mb-[160px]">
-          <div className={`flex ${spacing} pb-8 pt-32 items-end justify-center w-full`}>
-            {images.map((image, index) => {
-              const totalImages = images.length
-              const middle = Math.floor(totalImages / 2)
-              const distanceFromMiddle = Math.abs(index - middle)
-              const staggerOffset = maxHeight - distanceFromMiddle * 20
-              const zIndex = totalImages - index
-              const isHovered = hoveredIndex === index
-              const isOtherHovered = hoveredIndex !== null && hoveredIndex !== index
-              const yOffset = isHovered ? -120 : isOtherHovered ? -staggerOffset * 0.4 : -staggerOffset
+          <div className="hidden md:block relative overflow-x-clip overflow-hidden h-[420px] -mb-[0px]">
+             <div className={`flex ${spacing} pt-0 items-end justify-center w-full absolute bottom-[-60px] left-0 right-0`}>
+              {images.map((image, index) => {
+                const totalImages = images.length
+                const middle = (totalImages - 1) / 2
+                const offset = index - middle
+                const rotateY = offset * -10
+                const rotateZ = offset * 3
+                const xTranslate = offset * 12
+                const distanceFromMiddle = Math.abs(offset)
+                const staggerOffset = maxHeight - distanceFromMiddle * 18
+                const zIndex = totalImages - Math.round(distanceFromMiddle)
+                const isHovered = hoveredIndex === index
+                const isOtherHovered = hoveredIndex !== null && hoveredIndex !== index
+                const yOffset = isHovered ? -220 : isOtherHovered ? -staggerOffset * 0.1 : -staggerOffset * 0.3
 
-              return (
-                <motion.div
-                  key={index}
-                  className="group cursor-pointer flex-shrink-0"
-                  style={{ zIndex }}
-                  initial={{
-                    transform: `perspective(5000px) rotateY(-45deg) translateY(200px)`,
-                    opacity: 0,
-                  }}
-                  animate={{
-                    transform: `perspective(5000px) rotateY(-45deg) translateY(${yOffset}px)`,
-                    opacity: 1,
-                  }}
-                  transition={{
-                    duration: 0.5,
-                    delay: index * 0.05,
-                    ease: [0.25, 0.1, 0.25, 1],
-                  }}
-                  onHoverStart={() => setHoveredIndex(index)}
-                  onHoverEnd={() => setHoveredIndex(null)}
-                  onClick={() => onImageClick?.(index)}
-                >
-                  <div
-                    className="relative aspect-video w-96 md:w-[28rem] lg:w-[32rem] rounded-lg overflow-hidden transition-transform duration-300 group-hover:scale-105"
-                    style={{
-                      boxShadow: `
+                return (
+                  <motion.div
+                    key={index}
+                    className="group cursor-pointer flex-shrink-0"
+                    style={{ zIndex }}
+                    initial={{
+                      transform: `perspective(2000px) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg) translateX(${xTranslate}px) translateY(200px)`,
+                      opacity: 0,
+                    }}
+                    animate={{
+                      transform: `perspective(2000px) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg) translateX(${xTranslate}px) translateY(${yOffset}px)`,
+                      opacity: selectedIndex === index ? 0 : 1,
+                    }}
+                    transition={{
+                      duration: 0.6,
+                      delay: index * 0.06,
+                      ease: [0.25, 0.1, 0.25, 1],
+                    }}
+                    onHoverStart={() => setHoveredIndex(index)}
+                    onHoverEnd={() => setHoveredIndex(null)}
+                    onClick={() => onImageClick?.(index)}
+                  >
+                    <motion.div
+                      layoutId={`card-${index}`}
+                      className="iri-border rounded-xl"
+                      style={{ boxShadow: `
                         rgba(0,0,0,0.01) 0.796192px 0px 0.796192px 0px,
                         rgba(0,0,0,0.03) 2.41451px 0px 2.41451px 0px,
                         rgba(0,0,0,0.08) 6.38265px 0px 6.38265px 0px,
@@ -117,19 +139,21 @@ export function PortfolioGallery({
                       `,
                     }}
                   >
-                    <img
-                      src={image.src || "/placeholder.svg"}
-                      alt={image.alt}
-                      className="w-full h-full object-cover object-left-top"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </div>
-                </motion.div>
-              )
-            })}
+                  <div className="relative aspect-video w-72 md:w-80 lg:w-[22rem] rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105">
+                      <img
+                        src={image.src || "/placeholder.svg"}
+                        alt={image.alt}
+                        className="w-full h-full object-cover object-left-top"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      </div>
+                      </motion.div>
+                  </motion.div>
+                )
+              })}
+            </div>
           </div>
-        </div>
 
         {/* Mobile marquee */}
         <div className="block md:hidden relative pb-8">
@@ -149,8 +173,8 @@ export function PortfolioGallery({
                     className="group cursor-pointer flex-shrink-0"
                     onClick={() => onImageClick?.(index)}
                   >
-                    <div
-                      className="relative aspect-video w-64 rounded-lg overflow-hidden transition-transform duration-300 group-hover:scale-105"
+                   <div
+                      className="iri-border rounded-lg"
                       style={{
                         boxShadow: `
                           rgba(0,0,0,0.01) 0.796192px 0px 0.796192px 0px,
@@ -160,6 +184,7 @@ export function PortfolioGallery({
                         `,
                       }}
                     >
+                    <div className="relative aspect-video w-64 rounded-lg overflow-hidden transition-transform duration-300 group-hover:scale-105">
                       <img
                         src={image.src || "/placeholder.svg"}
                         alt={image.alt}
@@ -168,13 +193,15 @@ export function PortfolioGallery({
                         decoding="async"
                       />
                     </div>
-                  </div>
+                    </div>
+                    </div>
                 ))}
               </div>
             ))}
           </div>
         </div>
       </div>
-    </section>
+      </section>
+      </>
   )
-}
+})
